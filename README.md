@@ -141,6 +141,63 @@ export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4317"
 
 Phoenix will show a complete trace tree of your agent workflow, including all tool calls and agent handoffs.
 
+## Reinforcement Learning with Tunix
+
+Define your agent once with AgentSilex — then train its policy with reinforcement
+learning using [Tunix](https://github.com/google/tunix), Google's JAX-based LLM
+post-training library. `to_tunix()` converts an agent's instructions and `@tool`
+functions into the agent/environment configuration Tunix's agentic RL learners
+expect, and your episode reward drives GRPO directly:
+
+```python
+from agentsilex.integrations.tunix.tunix_adapter import to_tunix
+from tunix.rl.agentic import agentic_grpo_learner
+
+def reward(task, action) -> float:  # task = dataset row, action = final answer
+    return 1.0 if action.strip() == task["answer"] else 0.0
+
+trainer = agentic_grpo_learner.GRPOLearner(
+    rl_engine=rl_engine,            # standard Tunix setup (model, mesh, optimizer)
+    algo_config=grpo_config,
+    chat_parser=chat_parser,
+    **to_tunix(my_agent, reward_fn=reward, max_steps=3, tool_parser_name="qwen"),
+)
+trainer.train(train_dataset=dataset)
+```
+
+During training Tunix generates with the policy being trained, parses tool calls
+from the model text, and executes your `@tool` functions to produce observations
+and rewards. After training, the very same agent definition serves the trained
+model in production through `Runner`.
+
+**Proof it works**: the [calculator demo](src/agentsilex/examples/calculator/e2e.py)
+teaches Qwen3-0.6B to call a calculator tool reliably. Each question is
+`a * b + c` with 5-digit numbers (9–10 digit answers, far beyond what a 0.6B model
+can compute in its head), and the reward is 1 only for the exact answer. Trained
+with GRPO for 30 steps on a single free Kaggle TPU v5e-8 (46 minutes end to end):
+
+![Tunix RL reward curve](media/tunix_rl_reward_curve.png)
+
+Accuracy on 64 held-out questions never seen in training rises from **0.46 before
+training (step 0) to 0.99 at step 25**, and is already 0.97 by step 10. The
+untrained model usually knows it should call the calculator but emits the call in
+a form the parser rejects (mostly bare JSON without the `<tool_call>` tag: 126 of
+256 held-out samples at step 0). By step 25 only 2 of 256 samples fail.
+
+The run is audited so the gain can only come from better tool use, not mental
+arithmetic. Every calculator call and every episode is logged, and all 2,223
+rewarded episodes have their exact answer in a logged calculator result. The
+kernel, the full training data and the analysis live in
+[`reference/tunix_integration/audit_runs/`](reference/tunix_integration/audit_runs/)
+(`kernel_v13.py` is ready to push to Kaggle). The full write-up, with every run
+and per-step numbers, is in
+[`REPORT.md`](reference/tunix_integration/audit_runs/REPORT.md).
+
+> **Tunix pitfall:** with the vanilla rollout engine, `RolloutConfig.seed=None`
+> makes every sampler call use `PRNGKey(0)`. Agentic rollouts sample each episode
+> in its own call, so every GRPO group gets identical samples, advantages are all
+> zero and the policy never changes. `kernel_v13.py` gives each call a fresh seed.
+
 ## Features & Roadmap
 
 ### ✅ Implemented Features
@@ -166,6 +223,7 @@ Phoenix will show a complete trace tree of your agent workflow, including all to
 - **MCP Client Support** - Connect to Model Context Protocol servers to extend agent capabilities with external tools
 - **Custom Agent Behaviors** - Pluggable callback system for implementing custom behaviors (ReAct, Chain-of-Thought, logging, etc.)
 - **Agent Evaluation Framework** - Test and evaluate agent performance with built-in metrics (tool trajectory, response matching, LLM-as-judge)
+- **Agentic RL Training (Tunix)** - Train your agent's policy with GRPO via Google's Tunix: one agent definition for both RL training and production serving
 
 ### 🚀 Roadmap
 

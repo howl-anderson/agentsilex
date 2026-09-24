@@ -1,0 +1,14 @@
+{
+  "id": "xiaoquankong/agentsilex-tunix-calculator-rl",
+  "title": "AgentSilex Tunix calculator RL",
+  "code_file": "kernel.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

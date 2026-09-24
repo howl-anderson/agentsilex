@@ -95,6 +95,7 @@ class Runner:
                     messages=complete_dialogs,
                     tools=tools_spec if tools_spec else None,
                     response_format=current_agent.output_type,
+                    **current_agent.model_settings,
                 )
 
                 response_message = response.choices[0].message
@@ -250,6 +251,7 @@ class Runner:
                     tools=tools_spec if tools_spec else None,
                     response_format=current_agent.output_type,
                     stream=True,
+                    **current_agent.model_settings,
                 )
 
                 chunks = []

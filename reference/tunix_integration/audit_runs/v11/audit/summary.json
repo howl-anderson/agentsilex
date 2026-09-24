@@ -1,0 +1,23 @@
+{
+  "episodes": 3200,
+  "tool_invocations": 2472,
+  "reward_mean_first_20pct": 0.85,
+  "reward_mean_last_20pct": 0.6062,
+  "faithful_transcription_first_20pct": 1.0,
+  "faithful_transcription_last_20pct": 1.0,
+  "rewarded_episodes": 2472,
+  "rewarded_with_matching_tool_result": 2472,
+  "mental_math_suspects": [],
+  "min_answer_digits": 7,
+  "dataset_seed": 20260921,
+  "tiers": [
+    [
+      4,
+      0.5
+    ],
+    [
+      6,
+      0.5
+    ]
+  ]
+}

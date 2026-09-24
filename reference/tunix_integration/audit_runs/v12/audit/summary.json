@@ -1,0 +1,26 @@
+{
+  "episodes": 3200,
+  "tool_invocations": 3126,
+  "reward_mean_first_20pct": 0.8984,
+  "reward_mean_last_20pct": 0.9984,
+  "faithful_transcription_first_20pct": 1.0,
+  "faithful_transcription_last_20pct": 1.0,
+  "rewarded_episodes": 3125,
+  "rewarded_with_matching_tool_result": 3125,
+  "mental_math_suspects": [],
+  "grpo_groups": 800,
+  "grpo_groups_all_identical": 440,
+  "grpo_groups_with_reward_variance": 52,
+  "min_answer_digits": 7,
+  "dataset_seed": 20260921,
+  "tiers": [
+    [
+      4,
+      0.5
+    ],
+    [
+      6,
+      0.5
+    ]
+  ]
+}

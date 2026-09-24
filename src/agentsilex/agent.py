@@ -126,9 +126,11 @@ class Agent:
         tools: List[FunctionTool] | None = None,
         handoffs: List["Agent"] | None = None,
         output_type: Type[BaseModel] | None = None,
+        model_settings: Dict[str, Any] | None = None,
     ):
         self.name = name
         self.model = model
+        self.model_settings = model_settings or {}
         self.instructions = instructions
         self.tools = tools or []
         self.tools_set = ToolsSet(self.tools)

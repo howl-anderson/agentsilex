@@ -1,0 +1,32 @@
+{
+  "heldout_eval_accuracy_by_step": {
+    "0": 0.457,
+    "5": 0.8555,
+    "10": 0.9688,
+    "15": 0.9727,
+    "20": 0.9805,
+    "25": 0.9922
+  },
+  "eval_rows": 64,
+  "episodes": 960,
+  "eval_episodes": 1536,
+  "tool_invocations": 2226,
+  "reward_mean_first_20pct": 0.7135,
+  "reward_mean_last_20pct": 0.9948,
+  "faithful_transcription_first_20pct": 1.0,
+  "faithful_transcription_last_20pct": 1.0,
+  "rewarded_episodes": 2223,
+  "rewarded_with_matching_tool_result": 2223,
+  "mental_math_suspects": [],
+  "grpo_groups": 240,
+  "grpo_groups_all_identical": 79,
+  "grpo_groups_with_reward_variance": 50,
+  "min_answer_digits": 9,
+  "dataset_seed": 20260921,
+  "tiers": [
+    [
+      5,
+      1.0
+    ]
+  ]
+}
