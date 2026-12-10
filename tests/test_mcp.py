@@ -118,5 +118,41 @@ class TestMCPTools:
         assert mock_session.list_tools.call_count == 1
 
 
+class TestMCPToolsStreamableHTTP:
+    """Test MCPTools against a remote Streamable HTTP server."""
+
+    @patch("agentsilex.mcp.streamablehttp_client")
+    @patch("agentsilex.mcp.ClientSession")
+    def test_get_tools_from_http_server(self, mock_session_class, mock_http):
+        mock_tool = mcp_types.Tool(
+            name="example_tool",
+            description="Example tool from server",
+            inputSchema={"type": "object", "properties": {}},
+        )
+
+        mock_session = AsyncMock()
+        mock_session.initialize = AsyncMock()
+        mock_session.list_tools = AsyncMock(return_value=MagicMock(tools=[mock_tool]))
+        mock_session_class.return_value.__aenter__ = AsyncMock(
+            return_value=mock_session
+        )
+        mock_session_class.return_value.__aexit__ = AsyncMock(return_value=None)
+
+        mock_http.return_value.__aenter__ = AsyncMock(
+            return_value=(MagicMock(), MagicMock(), MagicMock())
+        )
+        mock_http.return_value.__aexit__ = AsyncMock(return_value=None)
+
+        headers = {"Authorization": "Bearer test-key"}
+        mcp_tools_instance = MCPTools(
+            {"url": "https://api.getfloo.com/mcp", "headers": headers}
+        )
+        tools = mcp_tools_instance.get_tools()
+
+        mock_http.assert_called_once_with("https://api.getfloo.com/mcp", headers=headers)
+        assert len(tools) == 1
+        assert tools[0].name == "example_tool"
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
