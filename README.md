@@ -163,7 +163,7 @@ Phoenix will show a complete trace tree of your agent workflow, including all to
 - **OpenTelemetry Observability** - Built-in tracing compatible with Phoenix and other OTLP backends
 - **Streaming Support** - Real-time response streaming with event-based architecture for better UX
 - **Agent Memory** - Callback-based memory management for conversation history control
-- **MCP Client Support** - Connect to Model Context Protocol servers to extend agent capabilities with external tools
+- **MCP Client Support** - Connect to Model Context Protocol servers (stdio or remote Streamable HTTP, e.g. the hosted Floo MCP server in `demo/floo_mcp_demo.py`) to extend agent capabilities with external tools
 - **Custom Agent Behaviors** - Pluggable callback system for implementing custom behaviors (ReAct, Chain-of-Thought, logging, etc.)
 - **Agent Evaluation Framework** - Test and evaluate agent performance with built-in metrics (tool trajectory, response matching, LLM-as-judge)
 
