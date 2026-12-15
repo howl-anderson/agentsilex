@@ -15,7 +15,6 @@ classifiers = [
 ]
 dependencies = [
   "docstring-parser>=0.17.0",
-  "google-tunix",
   "litellm>=1.76.2",
   "mcp>=1.19.0",
   "opentelemetry-distro>=0.59b0",
@@ -47,9 +46,6 @@ build-backend = "hatchling.build"
 [tool.pytest.ini_options]
 # reference/ holds non-package reference code; keep collection to tests/
 testpaths = ["tests"]
-
-[tool.uv.sources]
-google-tunix = { path = "../tunix" }
 
 [dependency-groups]
 dev = [
