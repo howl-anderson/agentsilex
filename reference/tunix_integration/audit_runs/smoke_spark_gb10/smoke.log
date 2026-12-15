@@ -1,0 +1,184 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+jax devices: [CudaDevice(id=0)]
+[data] 16 train + 8 held-out eval rows written to audit/training_data.jsonl
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files:  10%|█         | 1/10 [00:00<00:04,  2.14it/s]Fetching 10 files:  60%|██████    | 6/10 [00:00<00:00, 12.79it/s]Fetching 10 files:  90%|█████████ | 9/10 [00:01<00:00,  7.86it/s]Fetching 10 files: 100%|██████████| 10/10 [00:12<00:00,  1.21s/it]
+WARNING:absl:Metrics log dir is None, skipping trajectory logging.
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+W1003 00:13:41.671443  117397 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+W1003 00:13:43.841836  117396 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+Error parsing tool call: 
+Error parsing tool call: ْ
+{"name": "calculator", "arguments": {"expression": "32335 * 18156 + 98129"}}
+Error parsing tool call: ност
+{"name": "calculator", "arguments": {"expression": "86482 * 65600 + 83342"}}
+Error parsing tool call: ْ
+{"name": "calculator", "arguments": {"expression": "52825 * 61934 + 60162"}}
+Error parsing tool call: ْ
+{"name": "calculator", "arguments": {"expression": "71901 * 47528 + 97966"}}
+[reward] episodes=32 mean(recent)=0.375 mean(all)=0.375
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+Error parsing tool call: ْ
+{"name": "calculator", "arguments": {"expression": "47591 * 19102 + 63161"}}
+[eval] step=0 held-out accuracy=0.375 (32 episodes)
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+Error parsing tool call: ْ
+{"name": "calculator", "arguments": {"expression": "34059 * 39404 + 11340"}}
+[reward] episodes=64 mean(recent)=0.547 mean(all)=0.547
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+WARNING:absl:Unknown dict observation format: {}
+Error parsing tool call: :inline
+{"name": "calculator", "arguments": {"expression": "75845 * 35965 + 94015"}}
+[eval] step=1 held-out accuracy=0.688 (32 episodes)
+WARNING:absl:Unknown dict observation format: {}
+TRAINING DONE; total episodes: 64
+[audit] {
+  "heldout_eval_accuracy_by_step": {
+    "0": 0.375,
+    "1": 0.6875
+  },
+  "eval_rows": 8,
+  "episodes": 64,
+  "eval_episodes": 64,
+  "tool_invocations": 69,
+  "reward_mean_first_20pct": 0.0,
+  "reward_mean_last_20pct": 0.6667,
+  "faithful_transcription_first_20pct": 1.0,
+  "faithful_transcription_last_20pct": 1.0,
+  "rewarded_episodes": 69,
+  "rewarded_with_matching_tool_result": 69,
+  "mental_math_suspects": [],
+  "grpo_groups": 16,
+  "grpo_groups_all_identical": 1,
+  "grpo_groups_with_reward_variance": 12,
+  "min_answer_digits": 9,
+  "dataset_seed": 20260921,
+  "tiers": [
+    [
+      5,
+      1.0
+    ]
+  ]
+}
+[audit] VERDICT: 69/69 rewarded episodes have their exact answer present in a logged calculator result (answers are >=8-digit integers; the reward channel requires the tool).

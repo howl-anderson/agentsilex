@@ -174,29 +174,31 @@ model in production through `Runner`.
 teaches Qwen3-0.6B to call a calculator tool reliably. Each question is
 `a * b + c` with 5-digit numbers (9–10 digit answers, far beyond what a 0.6B model
 can compute in its head), and the reward is 1 only for the exact answer. Trained
-with GRPO for 30 steps on a single free Kaggle TPU v5e-8 (46 minutes end to end):
+with GRPO for 16 steps (128 training questions) on a single NVIDIA GB10
+(DGX Spark-class) machine in 19 minutes end to end:
 
 ![Tunix RL reward curve](media/tunix_rl_reward_curve.png)
 
-Accuracy on 64 held-out questions never seen in training rises from **0.46 before
-training (step 0) to 0.99 at step 25**, and is already 0.97 by step 10. The
+Accuracy on 64 held-out questions never seen in training rises from **0.36 before
+training (step 0) to 0.98 by step 10** and stays there (0.98 at step 15). The
 untrained model usually knows it should call the calculator but emits the call in
-a form the parser rejects (mostly bare JSON without the `<tool_call>` tag: 126 of
-256 held-out samples at step 0). By step 25 only 2 of 256 samples fail.
+a form the parser rejects (mostly bare JSON without the `<tool_call>` tag: 138 of
+256 held-out samples at step 0). At step 15 only 4 of 256 samples fail.
 
 The run is audited so the gain can only come from better tool use, not mental
-arithmetic. Every calculator call and every episode is logged, and all 2,223
-rewarded episodes have their exact answer in a logged calculator result. The
-kernel, the full training data and the analysis live in
+arithmetic. Every calculator call and every episode is logged, and all 1,259
+rewarded episodes have their exact answer in a logged calculator result. The same
+experiment on a free Kaggle TPU v5e-8 gives the same curve. The kernel, the full
+training data and the analysis live in
 [`reference/tunix_integration/audit_runs/`](reference/tunix_integration/audit_runs/)
-(`kernel_v13.py` is ready to push to Kaggle). The full write-up, with every run
-and per-step numbers, is in
+(`kernel_v14.py` runs on Kaggle TPU or any CUDA GPU). The full write-up, with
+every run and per-step numbers, is in
 [`REPORT.md`](reference/tunix_integration/audit_runs/REPORT.md).
 
 > **Tunix pitfall:** with the vanilla rollout engine, `RolloutConfig.seed=None`
 > makes every sampler call use `PRNGKey(0)`. Agentic rollouts sample each episode
 > in its own call, so every GRPO group gets identical samples, advantages are all
-> zero and the policy never changes. `kernel_v13.py` gives each call a fresh seed.
+> zero and the policy never changes. `kernel_v14.py` gives each call a fresh seed.
 
 ## Features & Roadmap
 

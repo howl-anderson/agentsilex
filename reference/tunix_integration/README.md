@@ -84,6 +84,21 @@ tunix @ upstream main (795635a), on macOS with CPU-only JAX.
   groups identical. Any reward "curve" from such a run is just which prompts
   landed in which step. Fix: give each sampler call a fresh seed (see
   `audit_runs/kernel_v12.py`), and always audit group diversity.
+  Other rollout engines. `seed_probe/` measured these on Kaggle (2026-09-25):
+  Qwen3-0.6B, 8 prompts, 4 samples each, temperature 0.7, with `seed` set on
+  requests the way tunix's `VllmSampler` sets it. The table gives how many of
+  the 8 groups had all 4 samples identical:
+
+  | Engine | `seed=None` | `seed=1234` | Source |
+  |---|---|---|---|
+  | vanilla (tunix) | 8/8 identical (bug) | 8/8 identical | audit runs v8/v10/v11 |
+  | vLLM 0.30.0, GPU (T4) | 0/8 | **8/8 identical** | measured, separate and batched calls |
+  | vLLM (vllm-tpu), TPU v5e-8 | 0/8 | raises `ValueError: JAX does not support per-request seed.` | measured, separate calls |
+  | sglang-jax | varied (inferred) | identical (inferred) | source only, 11248f5 |
+
+  With vLLM, `seed` must stay `None`. A fixed seed silently kills GRPO on GPU and
+  fails loudly on TPU. The TPU error comes from
+  `tpu_inference/platforms/tpu_platform.py:validate_request`.
 - `reward_fn`'s `task` fields are 1-ELEMENT numpy arrays, not scalars.
   `str(task["answer"])` renders as `"['123']"` and silently never matches —
   kernel v7 (2026-09-22) trained 50 full steps with reward pinned to 0.0 and

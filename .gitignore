@@ -7,3 +7,4 @@ __pycache__
 .env
 uv.lock
 .coverage
+!reference/tunix_integration/uv.lock

@@ -1,16 +1,24 @@
 """Minimal agentic RL demo: teach Qwen3-0.6B to use a calculator tool.
 
-The task is multi-digit arithmetic: the 0.6B model cannot do it in its head,
-but solves it perfectly by calling the calculator tool. Reward is 1.0 iff the
-final number matches. Expected learning curve: tool-call format converges in
-the first ~20 steps, answer accuracy climbs afterwards (watch
-`trajectory_rewards/mean` in the logs).
+Each question is `a * b + c` with 5-digit operands. The 9-10 digit answer is
+beyond what a 0.6B model can compute in its head, so the only way to earn
+reward is to call the calculator tool and copy its result.
 
-Made to run on a single TPU host (e.g. a free Kaggle TPU session) in a few
-hours. Everything not essential is left at tunix defaults.
+How one episode runs (all inside tunix, driven by the learner):
+  1. ToolEnvironment.reset() returns the dataset row; ToolAgent turns it into
+     [system: instructions + tool schema, user: question].
+  2. The policy generates text. QwenToolParser looks for
+     <tool_call>{"name": ..., "arguments": {...}}</tool_call>.
+  3. If found, ToolEnvironment runs the agentsilex @tool and feeds the result
+     back as a "tool" message; the model generates again.
+  4. A reply without a tool call is the final answer: the environment calls
+     calculator_reward(task=row, action=reply) and the episode ends.
+
+How GRPO learns from it: every question is rolled out NUM_GENERATIONS times.
+Advantage = (reward - group mean) / group std, so only groups whose samples
+got different rewards produce a gradient.
 """
 
-import os
 import random
 import re
 
@@ -18,10 +26,12 @@ import grain
 import jax
 from jax import numpy as jnp
 from jax.experimental import mesh_utils
+import numpy as np
 import optax
 from huggingface_hub import snapshot_download
 from transformers import AutoTokenizer
 
+from tunix.generate import sampler as sampler_lib
 from tunix.models.qwen3 import model as model_lib
 from tunix.models.qwen3 import params as params_lib
 from tunix.rl import rl_cluster as rl_engine_lib
@@ -32,61 +42,78 @@ from tunix.rl.rollout import base_rollout
 from agentsilex.examples.calculator.agent import calculator_agent
 from agentsilex.integrations.tunix.tunix_adapter import to_tunix
 
-# ----------------------------------------------------------------------------
-# The only knobs. Everything else stays at tunix defaults.
-# Each knob can be overridden via an env var of the same name, e.g. a small
-# local CPU smoke run: BATCH_SIZE=2 NUM_GENERATIONS=2 MAX_RESPONSE_LENGTH=256
-# ----------------------------------------------------------------------------
 MODEL_VERSION = "Qwen/Qwen3-0.6B"
 MODEL_DOWNLOAD_DIR = "/tmp/models/Qwen3-0.6B"
 
-_knob = lambda name, default: int(os.environ.get(name, default))
-BATCH_SIZE = _knob("BATCH_SIZE", 8)  # prompts per training step
-NUM_GENERATIONS = _knob("NUM_GENERATIONS", 4)  # GRPO group size (samples per prompt)
-NUM_BATCHES = _knob("NUM_BATCHES", 50)  # training steps
-MAX_PROMPT_LENGTH = _knob("MAX_PROMPT_LENGTH", 768)  # system prompt incl. tool schema + question
-MAX_RESPONSE_LENGTH = _knob("MAX_RESPONSE_LENGTH", 512)  # whole episode: tool call + final answer
+BATCH_SIZE = 8  # questions per training step
+NUM_GENERATIONS = 4  # GRPO group size: rollouts per question
+NUM_BATCHES = 30  # training steps
+EVAL_ROWS = 64  # held-out questions, never trained on
+MAX_PROMPT_LENGTH = 768  # system prompt incl. tool schema + question
+MAX_RESPONSE_LENGTH = 512  # whole episode: tool call + tool result + answer
 
 # ----------------------------------------------------------------------------
-# Dataset: synthetic multi-digit arithmetic, one dict per episode.
+# Sampling seed fix.
+# RolloutConfig.seed defaults to None, and tunix's Sampler turns None into
+# PRNGKey(0) on EVERY call. The agentic learner samples each episode in its own
+# call, so all NUM_GENERATIONS rollouts of a question would be token-identical:
+# every group has zero reward variance, every advantage is 0, nothing is
+# learned. Give each call a fresh seed instead.
+# ----------------------------------------------------------------------------
+_original_sampler_call = sampler_lib.Sampler.__call__
+_sampler_calls = [0]
+
+
+def _fresh_seed_sampler_call(self, *args, **kwargs):
+    if kwargs.get("seed") is None:
+        _sampler_calls[0] += 1
+        kwargs["seed"] = _sampler_calls[0]
+    return _original_sampler_call(self, *args, **kwargs)
+
+
+sampler_lib.Sampler.__call__ = _fresh_seed_sampler_call
+
+# ----------------------------------------------------------------------------
+# Dataset: one dict per episode, string fields only.
 # "question" becomes the user message (ToolAgent), "answer" is read by the
-# reward below, and the learner requires a "prompts" key to exist.
+# reward, and the learner requires a "prompts" key to exist (its value is
+# unused by ToolAgent).
 # ----------------------------------------------------------------------------
 
 
-def make_dataset(num_rows: int, seed: int) -> grain.MapDataset:
+def make_rows(num_rows: int, seed: int) -> list[dict]:
     rng = random.Random(seed)
     rows = []
     for _ in range(num_rows):
-        a, b, c = rng.randint(100, 999), rng.randint(100, 999), rng.randint(10, 99)
+        a, b, c = (rng.randint(10_000, 99_999) for _ in range(3))
         rows.append({
             "prompts": "",
             "question": f"What is {a} * {b} + {c}?",
             "answer": str(a * b + c),
         })
-    return grain.MapDataset.source(rows).batch(BATCH_SIZE)
+    return rows
 
 
 def calculator_reward(task, action) -> float:
-    """Episode reward: the last number in the final answer matches exactly."""
+    """Episode reward: 1.0 iff the last integer in the final answer is exact."""
+    # The learner splits each batch back into single rows with np.array, so
+    # every task field is a 1-element array here, not a str.
+    answer = str(np.asarray(task["answer"]).item())
     numbers = re.findall(r"-?\d+", str(action).replace(",", ""))
-    if numbers and numbers[-1] == task["answer"]:
-        return 1.0
-    return 0.2 if numbers else 0.0  # partial credit keeps GRPO groups non-degenerate
+    return 1.0 if numbers and numbers[-1] == answer else 0.0
 
 
 # ----------------------------------------------------------------------------
-# Model: Qwen3-0.6B actor (trained) + frozen reference, on one mesh.
+# Model: Qwen3-0.6B actor (trained) + frozen reference (for the KL penalty).
 # ----------------------------------------------------------------------------
-if not os.path.isdir(MODEL_DOWNLOAD_DIR):
-    snapshot_download(MODEL_VERSION, local_dir=MODEL_DOWNLOAD_DIR)
+snapshot_download(MODEL_VERSION, local_dir=MODEL_DOWNLOAD_DIR)
 
 mesh = jax.sharding.Mesh(
     mesh_utils.create_device_mesh((1, jax.device_count())), ("fsdp", "tp")
 )
 config = model_lib.ModelConfig.qwen3_0p6b()
 actor = params_lib.create_model_from_safe_tensors(
-    MODEL_DOWNLOAD_DIR, config, mesh, dtype=jnp.bfloat16  # fp32 overflows v3-8 HBM
+    MODEL_DOWNLOAD_DIR, config, mesh, dtype=jnp.bfloat16
 )
 reference = params_lib.create_model_from_safe_tensors(
     MODEL_DOWNLOAD_DIR, config, mesh, dtype=jnp.bfloat16
@@ -96,6 +123,8 @@ tokenizer = AutoTokenizer.from_pretrained(MODEL_VERSION)
 
 # ----------------------------------------------------------------------------
 # Tunix wiring: cluster -> engine -> GRPO learner.
+# Actor and rollout share one mesh, so they share one model object: weights
+# updated by training are used by the next rollout without any sync.
 # ----------------------------------------------------------------------------
 cluster_config = rl_engine_lib.ClusterConfig(
     role_to_mesh={
@@ -106,23 +135,24 @@ cluster_config = rl_engine_lib.ClusterConfig(
     rollout_engine="vanilla",
     training_config=rl_engine_lib.RLTrainingConfig(
         actor_optimizer=optax.adamw(learning_rate=1e-6),
-        eval_every_n_steps=1_000_000,  # no eval dataset; effectively off
+        eval_every_n_steps=5,  # held-out eval at steps 0, 5, 10, ...
         max_steps=NUM_BATCHES,
-        # Batch sizes are in prompts. Micro batch sizes must divide BATCH_SIZE,
-        # and compute_logps_micro_batch_size must equal train_micro_batch_size.
+        # Batch sizes count questions, not episodes. One optimizer update
+        # covers mini_batch_size questions, computed train_micro_batch_size
+        # at a time: tunix derives gradient accumulation steps as 8 // 2 = 4.
         mini_batch_size=BATCH_SIZE,
-        train_micro_batch_size=min(2, BATCH_SIZE),
-        # Generate in chunks: the vanilla sampler's KV cache for all
-        # BATCH_SIZE*NUM_GENERATIONS sequences at once overflows v3-8 HBM.
-        rollout_micro_batch_size=min(8, BATCH_SIZE * NUM_GENERATIONS),
-        compute_logps_micro_batch_size=min(2, BATCH_SIZE),
+        train_micro_batch_size=2,
+        # Must equal train_micro_batch_size (tunix raises otherwise).
+        compute_logps_micro_batch_size=2,
     ),
     rollout_config=base_rollout.RolloutConfig(
         max_prompt_length=MAX_PROMPT_LENGTH,
+        # Must equal GRPOConfig.max_response_length (tunix raises otherwise).
         max_tokens_to_generate=MAX_RESPONSE_LENGTH,
         kv_cache_size=MAX_PROMPT_LENGTH + MAX_RESPONSE_LENGTH + 256,
         temperature=0.7,
-        return_logprobs=True,  # required by the agentic learner
+        # The sampler's logprobs are used as GRPO's old logprobs.
+        return_logprobs=True,
     ),
 )
 
@@ -148,10 +178,16 @@ trainer = agentic_grpo_learner.GRPOLearner(
     **to_tunix(
         calculator_agent,
         reward_fn=calculator_reward,
+        # An episode still calling tools at step 3 is cut off with reward 0;
+        # calculator_reward is never called for it.
         max_steps=3,
         tool_parser_name="qwen",
     ),
 )
 
 if __name__ == "__main__":
-    trainer.train(train_dataset=make_dataset(BATCH_SIZE * NUM_BATCHES, seed=0))
+    rows = make_rows(EVAL_ROWS + BATCH_SIZE * NUM_BATCHES, seed=0)
+    trainer.train(
+        train_dataset=grain.MapDataset.source(rows[EVAL_ROWS:]).batch(BATCH_SIZE),
+        eval_dataset=grain.MapDataset.source(rows[:EVAL_ROWS]).batch(BATCH_SIZE),
+    )

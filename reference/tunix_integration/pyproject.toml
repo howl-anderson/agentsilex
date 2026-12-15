@@ -1,0 +1,48 @@
+# Environment for running the Tunix RL kernel (audit_runs/kernel_v14.py) on a
+# CUDA GPU such as the GB10 (aarch64, CUDA 13). Pins match the audited GB10 runs.
+#   uv sync
+#   AUDIT_DIR=$PWD/audit XLA_PYTHON_CLIENT_PREALLOCATE=false uv run python audit_runs/kernel_v14.py
+[project]
+name = "tunix-integration-gpu"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "agentsilex==1.0.0",
+  "google-tunix",
+  "jax[cuda13]==0.11.2",
+  "flax==0.12.10",
+  "optax==0.2.8",
+  "qwix==0.1.8",
+  "grain==0.2.18",
+  "google-metrax",
+  "perfetto",
+  "jaxtyping",
+  "sentencepiece",
+  "safetensors<0.8",
+  "transformers==5.12.1",
+  "huggingface_hub",
+  "hf_transfer",
+  "datasets",
+  "kagglehub",
+  "pillow",
+  "omegaconf",
+  "sympy",
+  "tenacity",
+  "importlib_resources",
+  "pylatexenc",
+  "numba",
+  "sqlalchemy",
+]
+
+[tool.uv]
+package = false
+# tunix declares jax[tpu]<0.11.1 on Linux; libtpu has no aarch64 wheel and
+# 0.11.2 worked for the audited runs.
+override-dependencies = [
+  "jax[cuda13]==0.11.2",
+  "libtpu; sys_platform == \"never\"",
+]
+
+[tool.uv.sources]
+# upstream main commit the audited GB10 runs used
+google-tunix = { git = "https://github.com/google/tunix.git", rev = "0a9211eaf13723ecd2b61f6475a40ff2e49df3d3" }

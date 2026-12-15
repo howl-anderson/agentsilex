@@ -15,8 +15,11 @@ rejects. Training teaches it the parseable form. None of the gain comes from
 mental arithmetic: every rewarded episode's answer appears in a logged
 calculator result, and the answers are 9–10 digit integers.
 
-The final run (v13) takes **46 minutes** end to end on one free Kaggle TPU
-v5e-8, including setup and 6 evaluation rounds.
+The current configuration (v14: 16 steps, sequences capped at 256 + 256 tokens)
+reaches **0.36 → 0.98 by step 10** and takes **19 minutes** end to end on one
+NVIDIA GB10 (DGX Spark-class) machine, with a 50 GB memory peak. The original
+30-step run (v13) took 46 minutes on a free Kaggle TPU v5e-8 and gives the same
+curve. Section 7 compares the hardware.
 
 ## 1. The task
 
@@ -131,6 +134,42 @@ steps. **For a demo, 10–15 steps is enough.** 25 steps gets ~0.99.
 That is about 1.3 minutes per step including evaluation. Kaggle queue time
 before the start is not included and ranged from minutes to several hours.
 
+## 3b. Final configuration (v14) on GB10
+
+v14 is v13 with three default changes. The task, data seed, reward, learning rate
+and audit are unchanged.
+
+| Setting | v13 | v14 | Why |
+|---|---|---|---|
+| Steps | 30 | 16 | Accuracy is flat after step 10 in every run. 16 rather than 15 because the learner evaluates at the start of a step, so the step-15 eval only runs if step 16 exists |
+| `MAX_PROMPT_LENGTH` | 768 | 256 | The rendered prompt is exactly 245 tokens for every question (system prompt, tool schema, question) |
+| `MAX_RESPONSE_LENGTH` | 512 | 256 | Longest model output seen: 142 tokens (median 46 per episode). Tool output and chat markers fit in the rest |
+| Micro batch | fixed 2 | `TRAIN_MICRO_BATCH` env (default 2) | Lets memory-limited GPUs use 1 |
+| Audit directory | fixed `/kaggle/working/audit` | `AUDIT_DIR` env (same default) | Same script runs on Kaggle and locally |
+
+Tunix pads **every** training sequence to `max_prompt_length +
+max_response_length`, whatever its real length. Sequence caps therefore set the
+memory and compute cost directly. Real episodes are about 300 tokens, so 768 + 512
+was 1,280 tokens of mostly padding.
+
+### v14 held-out accuracy (GB10)
+
+| Step | Accuracy | Questions right in all 4 samples | Questions wrong in all 4 samples | Bare JSON | Broken `<tool_call>` | Wrong number | Other |
+|---|---|---|---|---|---|---|---|
+| **0** | **0.355** | 2 / 64 | 11 / 64 | 138 | 27 | 0 | 0 |
+| 5 | 0.902 | 44 / 64 | 0 / 64 | 13 | 12 | 0 | 0 |
+| 10 | 0.980 | 59 / 64 | 0 / 64 | 2 | 2 | 0 | 1 |
+| **15** | **0.984** | 61 / 64 | 0 / 64 | 1 | 1 | 2 | 0 |
+
+Training reward per step: 0.312, 0.438, 0.688, 0.875, 0.781, 0.781, 0.938,
+0.906, 0.938, 1.000, 0.969, 1.000, 1.000, 0.969, 0.969, 1.000.
+
+Audit: 1,259 / 1,259 rewarded episodes have their answer in a logged calculator
+result, 0 mental-math suspects, 100% faithful transcription, and 43 of 128 GRPO
+groups have reward variance. No sign of truncation: the longest final output is
+113 characters and no episode ends in an unclosed JSON object. (Tunix's own
+`clipped_completion_count` is not logged by this kernel.)
+
 ## 4. Audit: the gain is tool use, not mental arithmetic
 
 The kernel logs every calculator call (`tool_invocations.jsonl`), every episode
@@ -161,7 +200,10 @@ reward for a number the calculator did not produce.
 | v10 | 4/6-digit, lr 4e-6, 100 steps, per-step rollout log | First 20% 0.82 → last 20% 0.59 | Misread as "lr too high, junk tokens appear" |
 | v11 | lr 2e-6, KL beta 0.1 | 0.85 → 0.61, same shape | **Root cause found:** 800/800 groups had 4 identical samples, and every question was all-right or all-wrong (618 / 182) |
 | v12 | **Fresh sampler seed per call**, lr 1e-6, 100 steps | Last 20% 0.998; mean 0.996 after step 25; the 182 always-failed questions go 0.73 (early) → 0.997 (late); malformed calls 564 → 7 | First run that actually learns |
-| **v13** | 5-digit only, 64 held-out eval every 5 steps, 30 steps | **Held-out 0.457 → 0.992** | Final demo run |
+| v13 | 5-digit only, 64 held-out eval every 5 steps, 30 steps | Held-out 0.457 → 0.992 (TPU) | First run with a step-0 baseline |
+| v13 on GB10 | same, micro batch 1 | 0.402 → 0.988; 51 min; 94 GB peak | First 30-step attempt with micro batch 2 ran out of memory at step 14 (needed 77 GB more) |
+| v13 on GB10, 256 + 256 | same, sequence caps 256 + 256, micro batch 2 | 0.367 → 0.980; 28.6 min; 50 GB peak | Sequence caps drive memory |
+| **v14** | 16 steps, 256 + 256 defaults | **0.355 → 0.984; 19 min on GB10** | Current demo run |
 
 ### The seed bug (the reason nothing learned before v12)
 
@@ -180,16 +222,58 @@ still moved because different steps got different prompts. Reported upstream as
 
 | Path | Contents |
 |---|---|
-| `kernel_v13.py` | The final kernel, identical to `../kaggle_kernel/kernel.py`. Push with `kaggle kernels push` (TPU v5e-8) |
-| `kernel_v10.py` … `kernel_v12.py` | Earlier kernels, kept for the history above |
+| `kernel_v14.py` | The current kernel, identical to `../kaggle_kernel/kernel.py`. Runs on Kaggle TPU v5e-8 (`kaggle kernels push`) or a CUDA GPU (section 7) |
+| `kernel_v10.py` … `kernel_v13.py` | Earlier kernels, kept for the history above |
+| `v13_spark_gb10/`, `v13_spark_gb10_len512/`, `v14_spark_gb10/` | GB10 runs: audit data, timestamped log, and the exact script used |
 | `vN/audit/training_data.jsonl` | Every dataset row (v13 adds `split`: `train` / `eval`) |
 | `vN/audit/episodes.jsonl` | One line per episode: question, expected answer, final action, reward (v13 adds split and eval step) |
 | `vN/audit/tool_invocations.jsonl` | One line per calculator call: expression and result |
 | `vN/audit/rollouts.jsonl` | One line per environment step: group id, sample index, parsed action, tool output (v10+) |
 | `vN/audit/summary.json` | The post-run audit computed inside the kernel |
 | `vN/*.log` | Full Kaggle run log |
-| `plot_reward_curve.py` | Draws `media/tunix_rl_reward_curve.png` from `v13/` |
+| `plot_reward_curve.py` | Draws `media/tunix_rl_reward_curve.png` (currently from `v14_spark_gb10/`) |
 
 Runs kept: v7 (zero-learning control), v8, v10, v11 (seed bug, frozen-model
-baselines), v12 (first working run), v13 (final). Every number in this report
-can be recomputed from these files.
+baselines), v12 (first working run), v13 (TPU), the three GB10 runs, and v14
+(current). Every number in this report can be recomputed from these files.
+
+## 7. Hardware: Kaggle TPU vs NVIDIA GB10
+
+All runs use the same data seed and learning rate, with Qwen3-0.6B in bf16.
+
+| | Kaggle TPU v5e-8 (v13) | GB10, v13, 768 + 512, micro 1 | GB10, v13, 256 + 256, micro 2 | **GB10, v14** |
+|---|---|---|---|---|
+| Steps | 30 | 30 | 30 | **16** |
+| End to end | 46 min (incl. 2 min pip) | 51 min | 28.6 min | **18.7 min** |
+| Memory peak | n/a (sharded over 8 chips) | 93.9 GB | 49.6 GB | 49.6 GB |
+| Held-out step 0 → 10 | 0.457 → 0.969 | 0.402 → 0.980 | 0.367 → 0.980 | 0.355 → 0.980 |
+| Queue before start | minutes to hours | none | none | none |
+
+Why memory is high on one GPU: the dominant cost is the model's output logits
+(about 152k vocabulary entries per token), kept in fp32 and duplicated for the
+backward pass. On TPU v5e-8 the vocabulary is sharded 8 ways, so each chip holds
+about an eighth. On a single GPU it all lands on one device. With 768 + 512 caps
+and micro batch 2, step 14 asked for an extra 77 GB and ran out of memory.
+
+### Running on a GB10 / CUDA GPU
+
+The GB10 is aarch64 with CUDA 13 and 128 GB of memory shared by CPU and GPU.
+Setup: a uv project in `reference/tunix_integration/` (`pyproject.toml` + `uv.lock`)
+pins the exact versions of these runs (jax 0.11.2 + CUDA 13 plugin, tunix @ 0a9211e).
+
+```bash
+cd reference/tunix_integration
+uv sync
+AUDIT_DIR=$PWD/audit XLA_PYTHON_CLIENT_PREALLOCATE=false uv run python audit_runs/kernel_v14.py
+```
+
+- Tunix declares `jax[tpu]<0.11.1`, and `libtpu` has no aarch64 wheel. The uv project
+  overrides that with `jax[cuda13]==0.11.2` (which worked for these runs) and drops `libtpu`.
+- `XLA_PYTHON_CLIENT_PREALLOCATE=false` matters on a unified-memory machine. By
+  default JAX grabs 75% of GPU memory at start (about 92 GB here), which is taken
+  straight out of system RAM.
+- The kernel skips its own `pip install` lines when tunix is already importable.
+- After `TRAINING DONE` the process can hang on exit (tunix background threads).
+  The results are already written by then, so kill it by PID. Do not use
+  `pkill -f "python kernel"` over SSH, because it also matches the SSH shell's own
+  command line.

@@ -3,7 +3,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-RUN = "v13"
+RUN = "v14_spark_gb10"
 eps = [json.loads(l) for l in open(f"{RUN}/audit/episodes.jsonl")]
 summary = json.load(open(f"{RUN}/audit/summary.json"))
 train = [e for e in eps if e["split"] == "train"]

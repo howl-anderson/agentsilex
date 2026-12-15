@@ -1,0 +1,58 @@
+{
+  "backend": "gpu",
+  "vllm_version": "0.30.0",
+  "runs": [
+    {
+      "mode": "separate_calls",
+      "seed": null,
+      "groups_all_identical": "0/8",
+      "mean_distinct_per_group": 4.0,
+      "sample_group": [
+        "To calculate $14818 \\times 34962 + 20194$, we need to perform the multiplication first and then add the result to 20194.\n\n### Step 1: Multiply 14818 by 34962\n\n$$\n14818 \\times 34962\n$$\n\nThis multiplication is quite large, so we'll break it down or use",
+        "To calculate **14818 × 34962 + 20194**, we need to perform the multiplication first and then add the result to 20194.\n\n### Step 1: Multiply 14818 by 34962\n\nWe can use a calculator or computational tool for accuracy.\n\n$$\n14818 \\times 34962 = 518, ",
+        "We are asked to calculate:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nHowever, this expression is quite large and complex. Let's break it down step by step:\n\n### Step 1: Multiply 14818 by 34962\n\nWe can approximate or use a calculator for this multiplication. Let's compute it using a calculator:\n\n$$\n14818 \\",
+        "To calculate the value of:\n\n$$14818 \\times 34962 + 20194$$\n\nWe need to perform the multiplication first and then add 20194.\n\nLet's compute:\n\n$$\n14818 \\times 34962 = \\text{[complex calculation]}\n$$\n\nThen, add:\n\n$$\n\\text{Result} = \\text{14818 ×"
+      ],
+      "seconds": 129.1
+    },
+    {
+      "mode": "separate_calls",
+      "seed": 1234,
+      "groups_all_identical": "8/8",
+      "mean_distinct_per_group": 1.0,
+      "sample_group": [
+        "To calculate the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe can break it down step by step.\n\n---\n\n### Step 1: Multiply 14818 × 34962\n\nThis is a large multiplication. Since it's impractical to compute manually, we can use a calculator or a math tool here.\n\n$$\n14818 \\times 3",
+        "To calculate the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe can break it down step by step.\n\n---\n\n### Step 1: Multiply 14818 × 34962\n\nThis is a large multiplication. Since it's impractical to compute manually, we can use a calculator or a math tool here.\n\n$$\n14818 \\times 3",
+        "To calculate the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe can break it down step by step.\n\n---\n\n### Step 1: Multiply 14818 × 34962\n\nThis is a large multiplication. Since it's impractical to compute manually, we can use a calculator or a math tool here.\n\n$$\n14818 \\times 3",
+        "To calculate the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe can break it down step by step.\n\n---\n\n### Step 1: Multiply 14818 × 34962\n\nThis is a large multiplication. Since it's impractical to compute manually, we can use a calculator or a math tool here.\n\n$$\n14818 \\times 3"
+      ],
+      "seconds": 126.5
+    },
+    {
+      "mode": "batched_call",
+      "seed": null,
+      "groups_all_identical": "0/8",
+      "mean_distinct_per_group": 4.0,
+      "sample_group": [
+        "To calculate the expression **14818 × 34962 + 20194**, we can break it down step by step:\n\n### Step 1: Calculate 14818 × 34962  \nThis is a large multiplication. Let's approximate it or use a calculator.\n\n$$\n14818 \\times 34962 \\approx 528,950,9",
+        "To calculate the value of $14818 \\times 34962 + 20194$, we will follow these steps:\n\n---\n\n### Step 1: Multiply 14818 by 34962\n\nWe need to compute:\n\n$$\n14818 \\times 34962\n$$\n\nThis is a large multiplication, and we need to do it carefully to avoid any errors. Let",
+        "To calculate $ 14818 \\times 34962 + 20194 $, we can break it down as follows:\n\n1. First, multiply $ 14818 \\times 34962 $.\n2. Then add $ 20194 $ to the result.\n\nHowever, since this calculation is quite large and impractical to compute directly, we can use a calculator or a computational tool",
+        "To solve the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe will first compute the multiplication:\n\n$$\n14818 \\times 34962\n$$\n\nThis multiplication is quite large, and it's not practical to compute manually here. However, we can note that the total expression is:\n\n$$\n14818 \\times 34962"
+      ],
+      "seconds": 34.1
+    },
+    {
+      "mode": "batched_call",
+      "seed": 1234,
+      "groups_all_identical": "8/8",
+      "mean_distinct_per_group": 1.0,
+      "sample_group": [
+        "To calculate the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe can break it down step by step.\n\n---\n\n### Step 1: Multiply 14818 × 34962\n\nThis is a large multiplication. Since it's impractical to compute manually, we can use a calculator or a math tool here.\n\n$$\n14818 \\times 3",
+        "To calculate the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe can break it down step by step.\n\n---\n\n### Step 1: Multiply 14818 × 34962\n\nThis is a large multiplication. Since it's impractical to compute manually, we can use a calculator or a math tool here.\n\n$$\n14818 \\times 3",
+        "To calculate the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe can break it down step by step.\n\n---\n\n### Step 1: Multiply 14818 × 34962\n\nThis is a large multiplication. Since it's impractical to compute manually, we can use a calculator or a math tool here.\n\n$$\n14818 \\times 3",
+        "To calculate the expression:\n\n$$ 14818 \\times 34962 + 20194 $$\n\nWe can break it down step by step.\n\n---\n\n### Step 1: Multiply 14818 × 34962\n\nThis is a large multiplication. Since it's impractical to compute manually, we can use a calculator or a math tool here.\n\n$$\n14818 \\times 3"
+      ],
+      "seconds": 32.6
+    }
+  ]
+}

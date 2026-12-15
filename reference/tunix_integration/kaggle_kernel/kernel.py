@@ -1,41 +1,57 @@
-"""Kaggle TPU kernel v5: teach Qwen3-0.6B calculator TOOL USE — auditable version.
+"""Agentic RL demo: teach Qwen3-0.6B to call a calculator tool, with Tunix GRPO.
 
-Changes vs v4, all aimed at proving the reward can only flow through the tool
-(not through mental arithmetic), with full training data retained for review:
+The agent is defined with AgentSilex (https://github.com/howl-anderson/agentsilex)
+and trained with Tunix (https://github.com/google/tunix). Runs on a Kaggle
+TPU v5e-8 or on a CUDA GPU.
 
-1. Operands are 4/6/8-digit (v4: 3-digit). Answers are 8-16 digit integers a
-   0.6B model cannot compute mentally (measured 0% on serving-side probes).
-2. Reward is strictly binary: exact final integer == ground truth. The v4
-   shaping floor (0.2 for "any number") is removed.
-3. Every expression and every answer in the dataset is UNIQUE, so any tool
-   invocation and any rewarded episode can be attributed to its dataset row.
-4. Everything is logged to /kaggle/working/audit/ as JSONL:
-   - training_data.jsonl   the full dataset (question, expression, answer)
-   - tool_invocations.jsonl  every calculator call (seq, expression, result)
-   - episodes.jsonl        every episode (seq, question, expected, action, reward)
-   - rollouts.jsonl        every STEP of every rollout (group_id, pair_index,
-                           step, action, tool observation) - the full trajectory
-   - summary.json          the post-run audit computed below
-5. Post-run audit (also printed): for EVERY reward-1 episode, the expected
-   value must appear among logged tool RESULTS — i.e. the answer demonstrably
-   came out of the calculator. Any violation is listed as a mental-math suspect.
-   Plus: faithful-transcription rate of tool calls, early vs late.
+Task: answer "What is a * b + c?" where a, b, c are random 5-digit integers.
+The answers are 9-10 digit integers, which a 0.6B model cannot compute in its
+head, so a correct answer has to come from the calculator tool.
+
+Reward: 1.0 if the last integer in the final answer equals the true value
+exactly, otherwise 0.0. No partial credit.
+
+Evaluation: 64 held-out questions (never trained on), 4 samples each, at
+step 0 (untrained model) and every 5 steps after that.
+
+Audit: everything is logged to AUDIT_DIR (default /kaggle/working/audit) as JSONL:
+  - training_data.jsonl     every dataset row, with its split (train / eval)
+  - tool_invocations.jsonl  every calculator call (expression, result)
+  - episodes.jsonl          every episode (question, expected, final action, reward)
+  - rollouts.jsonl          every environment step of every rollout
+  - summary.json            the post-run audit computed at the end
+The post-run audit checks that every rewarded episode's exact answer appears
+in a logged calculator result (so the reward can only come through the tool),
+and that the samples of a GRPO group are not all identical (see the seed note
+below).
+
+Settings can be overridden with environment variables: NUM_BATCHES,
+BATCH_SIZE, NUM_GENERATIONS, MAX_PROMPT_LENGTH, MAX_RESPONSE_LENGTH,
+TRAIN_MICRO_BATCH, EVAL_ROWS, EVAL_EVERY, DATASET_SEED, AUDIT_DIR.
+
+Full write-up with all runs and numbers:
+https://github.com/howl-anderson/agentsilex/blob/main/reference/tunix_integration/audit_runs/REPORT.md
 """
 
+import importlib.util
 import subprocess
 import sys
 
-subprocess.run(
-    [sys.executable, "-m", "pip", "install", "-q", "--no-deps",
-     "git+https://github.com/google/tunix.git"],
-    check=True,
-)
-subprocess.run(
-    [sys.executable, "-m", "pip", "install", "-q",
-     "agentsilex", "google-metrax", "perfetto", "grain", "qwix",
-     "flax", "optax", "jaxtyping", "sentencepiece", "safetensors"],
-    check=True,
-)
+# Kaggle: install deps. A prepared env (uv project next to this dir) already
+# has them, and uv venvs have no pip. Tunix is pinned to the commit this
+# script was verified against.
+if importlib.util.find_spec("tunix") is None:
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "--no-deps",
+         "git+https://github.com/google/tunix.git@0a9211eaf13723ecd2b61f6475a40ff2e49df3d3"],
+        check=True,
+    )
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q",
+         "agentsilex", "google-metrax", "perfetto", "grain", "qwix",
+         "flax", "optax", "jaxtyping", "sentencepiece", "safetensors"],
+        check=True,
+    )
 
 import json
 import os
@@ -64,8 +80,8 @@ from tunix.generate import sampler as sampler_lib
 
 # RolloutConfig.seed defaults to None, which the Sampler turns into
 # PRNGKey(0) on EVERY call. Agentic rollouts sample each episode in its own
-# call, so all NUM_GENERATIONS samples of a prompt came out token-identical
-# (v8/v10/v11: 800/800 groups identical) -> GRPO advantage 0 -> no learning.
+# call, so all NUM_GENERATIONS samples of a prompt come out token-identical
+# -> every GRPO advantage is 0 -> no learning (google/tunix#2398).
 # Give every call a fresh seed.
 _orig_sampler_call = sampler_lib.Sampler.__call__
 _sampler_calls = [0]
@@ -86,7 +102,7 @@ from agentsilex.function_tool import FunctionTool
 
 print("jax devices:", jax.devices(), flush=True)
 
-AUDIT_DIR = "/kaggle/working/audit"
+AUDIT_DIR = os.environ.get("AUDIT_DIR", "/kaggle/working/audit")
 os.makedirs(AUDIT_DIR, exist_ok=True)
 
 
@@ -220,16 +236,16 @@ MODEL_DOWNLOAD_DIR = "/tmp/models/Qwen3-0.6B"
 _knob = lambda name, default: int(os.environ.get(name, default))
 BATCH_SIZE = _knob("BATCH_SIZE", 8)
 NUM_GENERATIONS = _knob("NUM_GENERATIONS", 4)
-NUM_BATCHES = _knob("NUM_BATCHES", 30)  # v12 plateaued by step ~25
-MAX_PROMPT_LENGTH = _knob("MAX_PROMPT_LENGTH", 768)
-MAX_RESPONSE_LENGTH = _knob("MAX_RESPONSE_LENGTH", 512)
+NUM_BATCHES = _knob("NUM_BATCHES", 16)  # converges by step ~10; 16 so the step-15 eval runs
+MAX_PROMPT_LENGTH = _knob("MAX_PROMPT_LENGTH", 256)  # rendered prompt is 245 tokens
+MAX_RESPONSE_LENGTH = _knob("MAX_RESPONSE_LENGTH", 256)  # longest model output seen: 142 tokens
 DATASET_SEED = _knob("DATASET_SEED", 20260921)
 EVAL_ROWS = _knob("EVAL_ROWS", 64)  # held-out prompts, never trained on
 EVAL_EVERY = _knob("EVAL_EVERY", 5)  # evaluated at step 0, 5, 10, ...
 
 # Single tier: 5-digit operands, 9-10 digit answers - beyond 0.6B mental math.
-# (v10-v12 mixed 4/6-digit; the untrained model already got 4-digit right 97%
-# of the time, so half the data carried no learning signal.)
+# (With 4-digit operands the untrained model is already right 97% of the
+# time, so those questions carry no learning signal.)
 TIERS = [(5, 1.0)]
 
 
@@ -272,8 +288,8 @@ EVAL_EPISODES_PER_ROUND = EVAL_ROWS * NUM_GENERATIONS
 
 
 def _scalar(value) -> str:
-    # task fields arrive as 1-element numpy arrays (grain batching); v7 ran a
-    # whole training with str(array) == "['123']" never matching any answer
+    # task fields arrive as 1-element numpy arrays (grain batching);
+    # str(array) gives "['123']", which never matches any answer
     if hasattr(value, "tolist"):
         value = value.tolist()
     while isinstance(value, (list, tuple)) and value:
@@ -319,7 +335,7 @@ def calculator_reward(task, action) -> float:
 
 
 # ----------------------------------------------------------------------------
-# Model + trainer (same wiring as v4)
+# Model + trainer
 # ----------------------------------------------------------------------------
 
 if not os.path.isdir(MODEL_DOWNLOAD_DIR):
@@ -349,9 +365,9 @@ cluster_config = rl_engine_lib.ClusterConfig(
         eval_every_n_steps=EVAL_EVERY,
         max_steps=NUM_BATCHES,
         mini_batch_size=BATCH_SIZE,
-        train_micro_batch_size=min(2, BATCH_SIZE),
+        train_micro_batch_size=_knob("TRAIN_MICRO_BATCH", 2),
         rollout_micro_batch_size=min(8, BATCH_SIZE * NUM_GENERATIONS),
-        compute_logps_micro_batch_size=min(2, BATCH_SIZE),
+        compute_logps_micro_batch_size=_knob("TRAIN_MICRO_BATCH", 2),
     ),
     rollout_config=base_rollout.RolloutConfig(
         max_prompt_length=MAX_PROMPT_LENGTH,
@@ -462,6 +478,6 @@ print("[audit]", json.dumps(summary, indent=2), flush=True)
 print(
     f"[audit] VERDICT: {len(rewarded) - len(suspects)}/{len(rewarded)} rewarded"
     " episodes have their exact answer present in a logged calculator result"
-    " (answers are >=8-digit integers; the reward channel requires the tool).",
+    " (answers are 9-10 digit integers; the reward channel requires the tool).",
     flush=True,
 )

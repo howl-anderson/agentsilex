@@ -15,6 +15,7 @@ classifiers = [
 ]
 dependencies = [
   "docstring-parser>=0.17.0",
+  "google-tunix",
   "litellm>=1.76.2",
   "mcp>=1.19.0",
   "opentelemetry-distro>=0.59b0",
@@ -27,6 +28,12 @@ requires-python = ">=3.12"
 evaluation = [
   "rouge-score>=0.1.2",
 ]
+# google-tunix declares jax[tpu] (libtpu has Linux-only wheels), so this extra
+# is Linux-only; elsewhere install tunix manually with CPU jax
+# (see tests/test_tunix_integration_e2e.py). Tracking: google/tunix#2047
+tunix = [
+  "google-tunix>=0.1.7; sys_platform == 'linux'",
+]
 
 [project.urls]
 Homepage = "https://github.com/howl-anderson/agentsilex"
@@ -36,6 +43,13 @@ Issues = "https://github.com/howl-anderson/agentsilex/issues"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+# reference/ holds non-package reference code; keep collection to tests/
+testpaths = ["tests"]
+
+[tool.uv.sources]
+google-tunix = { path = "../tunix" }
 
 [dependency-groups]
 dev = [
