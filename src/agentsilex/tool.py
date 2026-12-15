@@ -1,6 +1,7 @@
-from typing import Callable
-from agentsilex.function_tool import FunctionTool
+from collections.abc import Callable
+
 from agentsilex.extract_function_schema import extract_function_schema
+from agentsilex.function_tool import FunctionTool
 
 
 def tool(func: Callable) -> FunctionTool:

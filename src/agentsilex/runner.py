@@ -1,28 +1,27 @@
+import collections
 import json
 import uuid
-import collections
-from typing import Dict, Generator, List
-from litellm import stream_chunk_builder
+from collections.abc import Generator
 
 from dotenv import load_dotenv
-from litellm import completion
+from litellm import completion, stream_chunk_builder
 from litellm.types.utils import ChatCompletionMessageToolCall, Function
 
-from agentsilex.agent import Agent, HANDOFF_TOOL_PREFIX
-from agentsilex.run_result import RunResult
-from agentsilex.session import Session
+from agentsilex.agent import HANDOFF_TOOL_PREFIX, Agent
 from agentsilex.observability import (
+    SpanManager,
     initialize_tracer,
     setup_tracer_provider,
     span,
-    SpanManager,
 )
+from agentsilex.run_result import RunResult
+from agentsilex.session import Session
 from agentsilex.stream_event import (
+    AgentHandoffEvent,
     Event,
+    FinalResultEvent,
     PartialOutputEvent,
     RawChunkEvent,
-    FinalResultEvent,
-    AgentHandoffEvent,
     ToolCallEvent,
     ToolResponseEvent,
 )
@@ -194,12 +193,12 @@ class Runner:
 
     def convert_function_call_response_to_messages(
         self, function_call_response_list
-    ) -> Dict[str, str]:
+    ) -> dict[str, str]:
         return user_msg(json.dumps(function_call_response_list))
 
     def convert_to_tool_call_spec_list(
         self, items
-    ) -> List[ChatCompletionMessageToolCall]:
+    ) -> list[ChatCompletionMessageToolCall]:
         ans = []
 
         for data in items.values():

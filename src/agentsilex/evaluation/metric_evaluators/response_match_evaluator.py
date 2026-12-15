@@ -1,10 +1,9 @@
 from enum import Enum
-from typing import List
 
 from agentsilex.evaluation.data_types import (
+    DialogTurn,
     MetricResult,
     MetricTurnResult,
-    DialogTurn,
 )
 from agentsilex.evaluation.metric_evaluators.base_metric_evaluator import (
     BaseMetricEvaluator,
@@ -79,7 +78,7 @@ class ResponseMatchEvaluator(BaseMetricEvaluator):
         return self._scorer
 
     def evaluate(
-        self, actual: List[DialogTurn], expected: List[DialogTurn]
+        self, actual: list[DialogTurn], expected: list[DialogTurn]
     ) -> MetricResult:
         """Evaluate response similarity for each turn."""
         turn_results = []

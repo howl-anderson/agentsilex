@@ -1,6 +1,5 @@
-from typing import List
 
-from agentsilex.evaluation.data_types import MetricResult, DialogTurn
+from agentsilex.evaluation.data_types import DialogTurn, MetricResult
 
 
 class BaseMetricEvaluator:
@@ -19,7 +18,7 @@ class BaseMetricEvaluator:
         self.threshold = threshold
 
     def evaluate(
-        self, actual: List[DialogTurn], expected: List[DialogTurn]
+        self, actual: list[DialogTurn], expected: list[DialogTurn]
     ) -> MetricResult:
         """
         Evaluate the actual dialog case (multiple turns) against the expected dialog case.

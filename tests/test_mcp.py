@@ -3,11 +3,12 @@ Simple unit tests for MCP module.
 Tests basic functionality with mocked MCP server interactions.
 """
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 from mcp import types as mcp_types
 
-from agentsilex.mcp import mcp_tool_as_function_tool, MCPTools
+from agentsilex.mcp import MCPTools, mcp_tool_as_function_tool
 
 
 class TestMCPToolConversion:

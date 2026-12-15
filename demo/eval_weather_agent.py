@@ -14,10 +14,10 @@ from agentsilex import Agent, tool
 from agentsilex.evaluation import (
     AgentEvaluator,
     EvalSet,
-    ToolTrajectoryEvaluator,
-    ResponseMatchEvaluator,
     LLMJudgeEvaluator,
+    ResponseMatchEvaluator,
     SimilarityMetric,
+    ToolTrajectoryEvaluator,
 )
 
 

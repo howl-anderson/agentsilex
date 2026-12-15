@@ -1,6 +1,5 @@
 from agentsilex import Agent, Runner, Session
 
-
 # Create a translator agent that will be used as a tool
 translator_agent = Agent(
     name="Translator",

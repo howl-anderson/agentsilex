@@ -1,4 +1,4 @@
-from typing import Any, List, Tuple
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
@@ -9,5 +9,5 @@ class RunResult(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
     final_output: Any
-    function_calls: List[Tuple[str, str, Any]]
+    function_calls: list[tuple[str, str, Any]]
     last_agent: Agent

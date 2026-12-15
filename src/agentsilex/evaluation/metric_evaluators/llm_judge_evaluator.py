@@ -1,12 +1,12 @@
-from typing import List, Literal, Optional
+from typing import Literal
 
-from pydantic import BaseModel, Field
 from litellm import completion
+from pydantic import BaseModel, Field
 
 from agentsilex.evaluation.data_types import (
+    DialogTurn,
     MetricResult,
     MetricTurnResult,
-    DialogTurn,
 )
 from agentsilex.evaluation.metric_evaluators.base_metric_evaluator import (
     BaseMetricEvaluator,
@@ -58,7 +58,7 @@ class LLMJudgeEvaluator(BaseMetricEvaluator):
         self,
         threshold: float = 0.5,
         model: str = "gpt-4o-mini",
-        prompt_template: Optional[str] = None,
+        prompt_template: str | None = None,
         num_samples: int = 3,
         temperature: float = 0.0,
     ):
@@ -81,7 +81,7 @@ class LLMJudgeEvaluator(BaseMetricEvaluator):
         self.temperature = temperature
 
     def evaluate(
-        self, actual: List[DialogTurn], expected: List[DialogTurn]
+        self, actual: list[DialogTurn], expected: list[DialogTurn]
     ) -> MetricResult:
         """Evaluate responses using LLM as judge for each turn."""
         turn_results = []
@@ -126,7 +126,7 @@ class LLMJudgeEvaluator(BaseMetricEvaluator):
         yes_count = sum(1 for v in verdicts if v)
         return 1.0 if yes_count > len(verdicts) / 2 else 0.0
 
-    def _call_llm(self, prompt: str) -> Optional[bool]:
+    def _call_llm(self, prompt: str) -> bool | None:
         """Call the LLM with structured output and return the verdict."""
         try:
             response = completion(
@@ -138,7 +138,7 @@ class LLMJudgeEvaluator(BaseMetricEvaluator):
             response_text = response.choices[0].message.content
             verdict = JudgeVerdict.model_validate_json(response_text)
             return verdict.verdict == "yes"
-        except Exception:
+        except Exception:  # noqa: BLE001 - any judge failure means no verdict
             return None
 
 
@@ -170,7 +170,7 @@ Determine if the rubric criterion is satisfied by the agent's response."""
 
     def __init__(
         self,
-        rubrics: List[str],
+        rubrics: list[str],
         threshold: float = 0.8,
         model: str = "gpt-4o-mini",
         num_samples: int = 3,

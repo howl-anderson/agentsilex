@@ -1,23 +1,23 @@
 from collections import defaultdict
-from typing import List
+
+from agentsilex.agent import Agent
 from agentsilex.evaluation.data_types import (
+    DialogTurn,
+    EvalCaseResult,
     EvalSet,
     EvalSetResult,
-    EvalCaseResult,
     MetricSummary,
-    DialogTurn,
     ToolUsage,
 )
 from agentsilex.evaluation.metric_evaluators.base_metric_evaluator import (
     BaseMetricEvaluator,
 )
-from agentsilex.agent import Agent
 from agentsilex.runner import Runner
 from agentsilex.session import Session
 
 
 class AgentEvaluator:
-    def __init__(self, agent: Agent, evaluators: List[BaseMetricEvaluator]):
+    def __init__(self, agent: Agent, evaluators: list[BaseMetricEvaluator]):
         self.agent = agent
         self.evaluators = evaluators
 
@@ -70,7 +70,7 @@ class AgentEvaluator:
         return eval_set_result
 
     def _compute_metric_summaries(
-        self, case_results: List[EvalCaseResult]
+        self, case_results: list[EvalCaseResult]
     ) -> dict[str, MetricSummary]:
         """Compute summary statistics for each metric across all cases."""
         if not case_results:
@@ -87,8 +87,7 @@ class AgentEvaluator:
 
         # Compute summaries
         summaries = {}
-        for metric_name in metric_scores:
-            scores = metric_scores[metric_name]
+        for metric_name, scores in metric_scores.items():
             passed = metric_passed[metric_name]
             passed_count = sum(1 for p in passed if p)
             total_count = len(passed)

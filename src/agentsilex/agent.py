@@ -1,9 +1,11 @@
-from typing import Any, List, Tuple, Dict, Type
-from agentsilex.function_tool import FunctionTool
-from pydantic import BaseModel
+import inspect
 import json
 import re
-import inspect
+from typing import Any
+
+from pydantic import BaseModel
+
+from agentsilex.function_tool import FunctionTool
 
 HANDOFF_TOOL_PREFIX = "transfer_to_"
 
@@ -29,7 +31,7 @@ def as_valid_tool_name(name: str, prefix: str | None = None) -> str:
 
 
 class ToolsSet:
-    def __init__(self, tools: List[FunctionTool]):
+    def __init__(self, tools: list[FunctionTool]):
         self.tools = tools
         self.registry = {tool.name: tool for tool in tools}
 
@@ -84,9 +86,9 @@ class Handoff:
 
 
 class AgentHandoffs:
-    def __init__(self, handoffs: List["Agent"]):
-        self.handoffs: List[Handoff] = [Handoff(agent) for agent in handoffs]
-        self.registry: Dict[str, Handoff] = {
+    def __init__(self, handoffs: list["Agent"]):
+        self.handoffs: list[Handoff] = [Handoff(agent) for agent in handoffs]
+        self.registry: dict[str, Handoff] = {
             handoff.name: handoff for handoff in self.handoffs
         }
 
@@ -106,7 +108,7 @@ class AgentHandoffs:
 
         return spec
 
-    def handoff_agent(self, call_spec) -> Tuple["Agent", Dict]:
+    def handoff_agent(self, call_spec) -> tuple["Agent", dict]:
         handoff = self.registry[call_spec.function.name]
 
         handoff_response = {
@@ -123,10 +125,10 @@ class Agent:
         name: str,
         model: Any,
         instructions: str,
-        tools: List[FunctionTool] | None = None,
-        handoffs: List["Agent"] | None = None,
-        output_type: Type[BaseModel] | None = None,
-        model_settings: Dict[str, Any] | None = None,
+        tools: list[FunctionTool] | None = None,
+        handoffs: list["Agent"] | None = None,
+        output_type: type[BaseModel] | None = None,
+        model_settings: dict[str, Any] | None = None,
     ):
         self.name = name
         self.model = model

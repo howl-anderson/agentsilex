@@ -1,10 +1,9 @@
 import json
-from typing import List
 
 from agentsilex.evaluation.data_types import (
+    DialogTurn,
     MetricResult,
     MetricTurnResult,
-    DialogTurn,
     ToolUsage,
 )
 from agentsilex.evaluation.metric_evaluators.base_metric_evaluator import (
@@ -39,7 +38,7 @@ class ToolTrajectoryEvaluator(BaseMetricEvaluator):
         super().__init__(threshold)
 
     def evaluate(
-        self, actual: List[DialogTurn], expected: List[DialogTurn]
+        self, actual: list[DialogTurn], expected: list[DialogTurn]
     ) -> MetricResult:
         """Evaluate tool trajectories for each turn."""
         turn_results = []
@@ -63,7 +62,7 @@ class ToolTrajectoryEvaluator(BaseMetricEvaluator):
         )
 
     def _calculate_turn_score(
-        self, actual_tools: List[ToolUsage], expected_tools: List[ToolUsage]
+        self, actual_tools: list[ToolUsage], expected_tools: list[ToolUsage]
     ) -> float:
         """Calculate the score for a single turn's tool usage (exact match)."""
         if len(actual_tools) != len(expected_tools):

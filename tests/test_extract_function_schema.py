@@ -3,8 +3,9 @@ Unit tests for extract_function_schema module.
 Tests end-to-end functionality for common function patterns.
 """
 
+from typing import Any
+
 import pytest
-from typing import List, Optional, Union, Dict, Any
 
 from agentsilex.extract_function_schema import extract_function_schema
 
@@ -48,7 +49,7 @@ class TestFunctionSchemaExtraction:
 
         def func_with_optional(
             required_param: str,
-            optional_param: Optional[int] = None,
+            optional_param: int | None = None,
             default_param: bool = True,
         ) -> dict:
             """
@@ -79,10 +80,10 @@ class TestFunctionSchemaExtraction:
         """Test extraction for a function with complex type annotations."""
 
         def complex_types_func(
-            items: List[str],
-            mapping: Dict[str, int],
-            union_param: Union[str, int] = "default",
-        ) -> List[Dict[str, Any]]:
+            items: list[str],
+            mapping: dict[str, int],
+            union_param: str | int = "default",
+        ) -> list[dict[str, Any]]:
             """
             Handle complex types.
 

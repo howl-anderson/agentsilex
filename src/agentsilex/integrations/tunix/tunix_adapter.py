@@ -12,7 +12,8 @@ agent definition can be trained with Tunix and served with Runner.
 Requires the `tunix` extra: pip install agentsilex[tunix]
 """
 
-from typing import Any, Callable, Dict
+from collections.abc import Callable
+from typing import Any
 
 from tunix.rl.agentic.agents.tool_agent import ToolAgent
 from tunix.rl.agentic.environments.tool_environment import ToolEnvironment
@@ -32,7 +33,7 @@ def as_tunix_tool(function_tool: FunctionTool) -> type[base_tool.BaseTool]:
     spec = function_tool.parameters_specification
 
     class AgentSilexTool(base_tool.BaseTool):
-        def get_json_schema(self) -> Dict[str, Any]:
+        def get_json_schema(self) -> dict[str, Any]:
             return {
                 "type": "function",
                 "function": {
@@ -49,7 +50,7 @@ def as_tunix_tool(function_tool: FunctionTool) -> type[base_tool.BaseTool]:
                 kwargs.setdefault("context", {})
             try:
                 result = function_tool(**kwargs)
-            except Exception as e:  # surface tool failures to the model
+            except Exception as e:  # noqa: BLE001 - surface tool failures to the model
                 return base_tool.ToolOutput(name=function_tool.name, error=str(e))
             return base_tool.ToolOutput(name=function_tool.name, output=str(result))
 
@@ -65,7 +66,7 @@ def to_tunix(
     reward_fn: Callable[..., float] | None = None,
     max_steps: int = 10,
     tool_parser_name: str = "qwen",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Convert an AgentSilex agent into kwargs for Tunix agentic RL learners.
 
     Returns a dict with agent_class / agent_kwargs / env_class / env_kwargs,

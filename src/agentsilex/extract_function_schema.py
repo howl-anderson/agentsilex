@@ -6,7 +6,7 @@ Uses docstring_parser and pydantic for clean, maintainable implementation.
 from __future__ import annotations
 
 import inspect
-from typing import Any, Optional, Union, get_args, get_origin, get_type_hints
+from typing import Any, Union, get_args, get_origin, get_type_hints
 
 from docstring_parser import parse
 from pydantic import BaseModel, Field, create_model
@@ -116,19 +116,18 @@ def _unwrap_optional(type_hint: Any) -> tuple[bool, Any]:
             if len(non_none_args) == 1:
                 return True, non_none_args[0]
             # Union with multiple non-None types
-            return True, Union[tuple(non_none_args)]
+            return True, Union[tuple(non_none_args)]  # noqa: UP007 - built at runtime
 
     return False, type_hint
 
 
 # Simplified example usage
 if __name__ == "__main__":
-    from typing import List
 
     def example_function(
         name: str,
-        age: Optional[int] = None,
-        tags: List[str] = None,
+        age: int | None = None,
+        tags: list[str] | None = None,
         is_active: bool = True,
     ) -> dict:
         """

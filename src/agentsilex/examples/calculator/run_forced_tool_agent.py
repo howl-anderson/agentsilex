@@ -17,7 +17,7 @@ def calculator(expression: str) -> str:
     """Evaluate an arithmetic expression, e.g. "231 * 487 + 12", and return the result."""
     try:
         return str(eval(expression, {"__builtins__": {}}))
-    except Exception:
+    except Exception:  # noqa: BLE001 - any bad expression yields N/A
         return "N/A"
 
 

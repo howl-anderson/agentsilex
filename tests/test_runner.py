@@ -1,6 +1,7 @@
 """Core runner tests - minimal, focused on critical paths."""
 
 from unittest.mock import MagicMock, patch
+
 from pydantic import BaseModel
 
 from agentsilex import Agent, Runner, Session, tool
