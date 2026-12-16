@@ -1,6 +1,6 @@
 [project]
 name = "agentsilex"
-version = "1.1.0"
+version = "1.1.1"
 description = "A transparent, minimal, and hackable agent framework"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -27,11 +27,10 @@ requires-python = ">=3.12"
 evaluation = [
   "rouge-score>=0.1.2",
 ]
-# google-tunix declares jax[tpu] (libtpu has Linux-only wheels), so this extra
-# is Linux-only; elsewhere install tunix manually with CPU jax
-# (see tests/test_tunix_integration_e2e.py). Tracking: google/tunix#2047
+# google-tunix 0.1.8+ depends on plain jax, so this extra installs on Linux and
+# macOS alike (background: google/tunix#2047).
 tunix = [
-  "google-tunix>=0.1.7; sys_platform == 'linux'",
+  "google-tunix>=0.1.8",
 ]
 
 [project.urls]

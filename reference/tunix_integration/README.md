@@ -106,18 +106,12 @@ tunix @ upstream main (795635a), on macOS with CPU-only JAX.
   comparing or logging. (v4 only worked by accident: `==` on the raw array
   did an elementwise compare whose 1-element result is truthy.)
 
-## Installing tunix for the e2e test (macOS / CPU)
-
-`pip install google-tunix` fails on macOS because the hard `jax[tpu]` dep pulls
-libtpu (Linux-only wheels) — see google/tunix#2047. Workaround used here:
+## Installing tunix for the e2e test
 
 ```
-uv pip install --no-deps -e ../tunix
-uv pip install "jax<0.11.1" flax optax jaxtyping absl-py perfetto \
-    google-metrax sentencepiece "safetensors<0.8" pillow
+pip install "agentsilex[tunix]"
 ```
 
-The test is `importorskip("tunix")`-guarded, so CI without tunix skips it.
-`pyproject.toml` declares the extra as
-`google-tunix>=0.1.7; sys_platform == 'linux'` (0.1.8 is not on PyPI yet, and a
-universal resolver like uv chokes on unguarded platforms).
+This works on Linux and macOS: since google-tunix 0.1.8 the base dependency is
+plain `jax` (background: google/tunix#2047). The test is
+`importorskip("tunix")`-guarded, so CI without tunix skips it.
